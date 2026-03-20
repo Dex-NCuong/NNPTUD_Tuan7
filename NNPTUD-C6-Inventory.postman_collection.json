@@ -1,0 +1,203 @@
+{
+  "info": {
+    "name": "NNPTUD-C6 Inventory API",
+    "_postman_id": "nnptud-c6-inventory-2024",
+    "description": "Collection đầy đủ cho Inventory Module - NNPTUD Tuần 6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventoryId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🛒 Products",
+      "item": [
+        {
+          "name": "Tạo Product mới (+ tự tạo Inventory)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.product && jsonData.product._id) {",
+                  "    pm.collectionVariables.set('productId', jsonData.product._id);",
+                  "    console.log('✅ Đã lưu productId:', jsonData.product._id);",
+                  "}",
+                  "if (jsonData.inventory && jsonData.inventory._id) {",
+                  "    pm.collectionVariables.set('inventoryId', jsonData.inventory._id);",
+                  "    console.log('✅ Đã lưu inventoryId:', jsonData.inventory._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Áo thun nam basic\",\n  \"price\": 150000,\n  \"description\": \"Áo thun cotton 100% thoáng mát\",\n  \"categoryId\": \"65f1a2b3c4d5e6f7a8b9c0d1\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            },
+            "description": "Tạo product mới. Hệ thống tự động tạo Inventory tương ứng với stock=0, reserved=0, soldCount=0.\n\n⚠️ Thay categoryId bằng ID category thật trong DB của bạn."
+          }
+        },
+        {
+          "name": "Lấy tất cả Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Inventories",
+      "item": [
+        {
+          "name": "1. Lấy tất cả Inventory (join Product)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inventories",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories"]
+            },
+            "description": "GET /api/v1/inventories\nLấy toàn bộ danh sách inventory, mỗi item có đầy đủ thông tin product (title, slug, price, images...)"
+          }
+        },
+        {
+          "name": "2. Lấy Inventory theo ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inventories/{{inventoryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories", "{{inventoryId}}"]
+            },
+            "description": "GET /api/v1/inventories/:id\nLấy chi tiết một inventory theo ID, có join với product."
+          }
+        },
+        {
+          "name": "3. Add Stock (Nhập hàng)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{productId}}\",\n  \"quantity\": 100\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inventories/add_stock",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories", "add_stock"]
+            },
+            "description": "POST /api/v1/inventories/add_stock\n✅ Tăng stock lên thêm quantity đơn vị.\nVí dụ: stock=0 + quantity=100 → stock=100"
+          }
+        },
+        {
+          "name": "4. Remove Stock (Xuất hàng)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{productId}}\",\n  \"quantity\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inventories/remove_stock",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories", "remove_stock"]
+            },
+            "description": "POST /api/v1/inventories/remove_stock\n✅ Giảm stock xuống theo quantity.\n⚠️ Lỗi 400 nếu stock < quantity."
+          }
+        },
+        {
+          "name": "5. Reservation (Đặt trước)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{productId}}\",\n  \"quantity\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inventories/reservation",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories", "reservation"]
+            },
+            "description": "POST /api/v1/inventories/reservation\n✅ Giảm stock và tăng reserved theo quantity.\nVí dụ: stock=100, reserved=0 + quantity=5 → stock=95, reserved=5\n⚠️ Lỗi 400 nếu stock < quantity."
+          }
+        },
+        {
+          "name": "6. Sold (Xác nhận bán)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{productId}}\",\n  \"quantity\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/inventories/sold",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventories", "sold"]
+            },
+            "description": "POST /api/v1/inventories/sold\n✅ Giảm reserved và tăng soldCount theo quantity.\nVí dụ: reserved=5, soldCount=0 + quantity=5 → reserved=0, soldCount=5\n⚠️ Lỗi 400 nếu reserved < quantity."
+          }
+        }
+      ]
+    }
+  ]
+}

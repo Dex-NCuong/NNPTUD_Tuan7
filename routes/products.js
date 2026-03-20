@@ -2,6 +2,7 @@ var express = require('express');
 var router = express.Router();
 let slugify = require('slugify')
 let productSchema = require('../schemas/products')
+let inventorySchema = require('../schemas/inventories')
 //mongoose --- mongoDB
 
 /* GET users listing. */
@@ -66,7 +67,12 @@ router.post('/', async function (req, res, next) {
       images: req.body.images
     })
     await newObj.save()
-    res.send(newObj);
+
+    // Tự động tạo Inventory tương ứng với product vừa tạo
+    let newInventory = new inventorySchema({ product: newObj._id })
+    await newInventory.save()
+
+    res.send({ product: newObj, inventory: newInventory });
   } catch (error) {
     res.status(404).send(error.message);
   }
